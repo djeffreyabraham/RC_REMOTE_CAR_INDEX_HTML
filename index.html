@@ -185,16 +185,30 @@ function reconnect() {
 
 async function send(command) {
 
-  if (!characteristic) return;
+  if (!characteristic) {
+    document.getElementById("status").innerText =
+      "Not connected!";
+    return;
+  }
 
   try {
-    await characteristic.writeValue(
+    await characteristic.writeValueWithResponse(
       new TextEncoder().encode(command)
     );
-  } catch(error) {
+
     document.getElementById("status").innerText =
-      "Command failed";
+      "Connected | Sent: " + command;
+
+  } catch(error) {
+
+    document.getElementById("status").innerText =
+      "Command failed: " + error.message;
+
+    console.error(error);
   }
+}
+
+
 }
 
 function move(command, event) {
