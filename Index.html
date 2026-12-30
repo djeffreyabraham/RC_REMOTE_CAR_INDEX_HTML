@@ -1,0 +1,205 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>STEM LAB CAR</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+  text-align: center;
+}
+
+h1 {
+  margin-top: 35px;
+  color: #38bdf8;
+}
+
+.status {
+  margin: 20px;
+  color: #facc15;
+}
+
+.remote {
+  display: grid;
+  grid-template-columns: repeat(3, 90px);
+  gap: 15px;
+  justify-content: center;
+  margin-top: 35px;
+}
+
+button {
+  border: none;
+  border-radius: 18px;
+  font-size: 25px;
+  font-weight: bold;
+  padding: 22px 10px;
+  color: white;
+  background: #2563eb;
+  touch-action: none;
+  user-select: none;
+}
+
+button:active {
+  background: #0ea5e9;
+}
+
+.stop {
+  background: #dc2626;
+}
+
+.connect {
+  font-size: 18px;
+  background: #059669;
+  padding: 17px 30px;
+}
+
+.empty {
+  visibility: hidden;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🚗 STEM LAB CAR</h1>
+
+<p>Bluetooth Remote Control</p>
+
+<button class="connect" onclick="connectCar()">
+CONNECT CAR
+</button>
+
+<p class="status" id="status">
+Not Connected
+</p>
+
+<div class="remote">
+
+<button class="empty"> </button>
+
+<button
+onpointerdown="move('F',event)"
+onpointerup="stop(event)"
+onpointercancel="stop(event)">
+⬆️
+</button>
+
+<button class="empty"> </button>
+
+<button
+onpointerdown="move('L',event)"
+onpointerup="stop(event)"
+onpointercancel="stop(event)">
+⬅️
+</button>
+
+<button class="stop"
+onpointerdown="stop(event)">
+STOP
+</button>
+
+<button
+onpointerdown="move('R',event)"
+onpointerup="stop(event)"
+onpointercancel="stop(event)">
+➡️
+</button>
+
+<button class="empty"> </button>
+
+<button
+onpointerdown="move('B',event)"
+onpointerup="stop(event)"
+onpointercancel="stop(event)">
+⬇️
+</button>
+
+<button class="empty"> </button>
+
+</div>
+
+<script>
+
+let device;
+let characteristic;
+
+const SERVICE_UUID =
+"6E400001-B5A3-F393-E0A9-E50E24DCCA9E";
+
+const CHARACTERISTIC_UUID =
+"6E400002-B5A3-F393-E0A9-E50E24DCCA9E";
+
+async function connectCar() {
+
+  try {
+
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{name: "STEM LAB CAR"}],
+      optionalServices: [SERVICE_UUID]
+    });
+
+    const server = await device.gatt.connect();
+
+    const service =
+      await server.getPrimaryService(SERVICE_UUID);
+
+    characteristic =
+      await service.getCharacteristic(CHARACTERISTIC_UUID);
+
+    device.addEventListener("gattserverdisconnected", () => {
+      characteristic = null;
+      document.getElementById("status").innerText =
+        "Disconnected";
+    });
+
+    document.getElementById("status").innerText =
+      "🟢 Connected to STEM LAB CAR";
+
+  } catch(error) {
+
+    document.getElementById("status").innerText =
+      "Connection failed: " + error.message;
+
+  }
+}
+
+async function send(command) {
+
+  if (!characteristic) return;
+
+  try {
+    await characteristic.writeValue(
+      new TextEncoder().encode(command)
+    );
+  } catch(error) {
+    document.getElementById("status").innerText =
+      "Command failed";
+  }
+}
+
+function move(command, event) {
+  event.preventDefault();
+  send(command);
+}
+
+function stop(event) {
+  if (event) event.preventDefault();
+  send('S');
+}
+
+window.addEventListener("blur", () => stop());
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stop();
+});
+
+</script>
+
+</body>
+</html>
