@@ -136,14 +136,18 @@ const SERVICE_UUID =
 const CHARACTERISTIC_UUID =
 "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 
+
 async function connectCar() {
-
   try {
+    document.getElementById("status").innerText =
+      "Connecting...";
 
-    device = await navigator.bluetooth.requestDevice({
-      filters: [{name: "STEM LAB CAR"}],
-      optionalServices: [SERVICE_UUID]
-    });
+    if (!device) {
+      device = await navigator.bluetooth.requestDevice({
+        filters: [{ name: "STEM LAB CAR" }],
+        optionalServices: [SERVICE_UUID]
+      });
+    }
 
     const server = await device.gatt.connect();
 
@@ -153,21 +157,30 @@ async function connectCar() {
     characteristic =
       await service.getCharacteristic(CHARACTERISTIC_UUID);
 
-    device.addEventListener("gattserverdisconnected", () => {
-      characteristic = null;
-      document.getElementById("status").innerText =
-        "Disconnected";
-    });
-
     document.getElementById("status").innerText =
       "🟢 Connected to STEM LAB CAR";
 
-  } catch(error) {
+    device.removeEventListener(
+      "gattserverdisconnected",
+      reconnect
+    );
 
+    device.addEventListener(
+      "gattserverdisconnected",
+      reconnect
+    );
+
+  } catch (error) {
     document.getElementById("status").innerText =
       "Connection failed: " + error.message;
-
   }
+}
+
+function reconnect() {
+  characteristic = null;
+
+  document.getElementById("status").innerText =
+    "Disconnected. Press CONNECT CAR to reconnect.";
 }
 
 async function send(command) {
